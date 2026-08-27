@@ -12,6 +12,9 @@ class Tree:
         self.root.get_branchs_list()
 
     def calculate_target_branches(self, child, target_value):
+        return child.calculate_target_branches()
+
+    def calculate_target_branches2(self, child, target_value):
         result = []
         child.calculate_target_branches(result)
 
@@ -80,13 +83,23 @@ class TreeNode:
         # all_leafs = self.get_leafs()
 
         for candidate in candidates:
-            branch_sum = self.calculate_branch_sum()
-            self.target_branch = True if branch_sum == max_value else False
-            print(f'branch sum: {branch_sum}') if branch_sum == max_value else False
+            #branch_sum = self.calculate_branch_sum()
+            list_node_values = [candidate]
+            if self.parent != None:
+               # parent_value = self.parent.value
+                list_node_values = [*self.value, candidate]
+                #print(list_node_values)
+
+            branch_sum = sum(list_node_values)
+
+            #self.target_branch = True if branch_sum == max_value else False
+            #print(f'branch sum: {branch_sum}') if branch_sum == max_value else False
             #print(f'branch sum: {branch_sum}')
-            if branch_sum + candidate <= max_value:
-                new_child = TreeNode(candidate)
+            if branch_sum <= max_value:
+                new_child = TreeNode(list_node_values)
+                new_child.target_branch = True if branch_sum == max_value else False
                 self.add_child(new_child)
+
                 new_child.add_values_to_node(candidates, max_value)
                 is_child_added = True
         return is_child_added
@@ -105,19 +118,16 @@ class TreeNode:
         return result
 
     def calculate_target_branches(self, result):
-        is_part_of_success_branch = False
+        # result = []
         for child in self.children:
-            if child.calculate_target_branches(result):
-                result.append(self.value)
-                is_part_of_success_branch = True
-                print('here')
+            branches_result = child.calculate_target_branches(result)
+            if branches_result:
+                result.append(branches_result)
 
-        if self.target_branch == True:
-                    #and len(self.children)==0):
-            result.append(self.value)
-            return True
+        if self.target_branch:
+            return self.value
         else:
-            return is_part_of_success_branch
+            return None
 
     def print_all(self):
         if self.is_root():
@@ -133,15 +143,30 @@ class Solution:
     def combinationSum(self, candidates: List[int], target: int) -> List[List[int]]:
         tree = Tree()
 
-        tree.root = TreeNode(0)
+        tree.root = TreeNode([0])
 
         tree.root.add_values_to_node(candidates, target)
 
+        result =[]
         for child in tree.root.children:
-            result = tree.calculate_target_branches(child, target)
+            result.append(child.calculate_target_branches(result))
+            #result.append(tree.calculate_target_branches(child, target))
+
+        result_duplicates = {}
+        for combination in result:
+            if combination:
+                original_combination = list(combination)
+                combination.sort()
+                if str(combination) not in result_duplicates:
+                    result_duplicates[str(combination)] = original_combination
+
+        result_duplicates_items = list(result_duplicates.values())
+
+        if len(result_duplicates_items) >= 150:
+            result_duplicates_items = result_duplicates_items[:150]
 
         #tree.root.print_all()
-        return result
+        return result_duplicates_items
 
 
 # https://leetcode.com/problems/combination-sum/description/
@@ -162,9 +187,14 @@ target3 = 1
 candidates4 = [7,3,2]
 target4 = 18
 
-candidates = candidates4;
-target = target4;
+candidates5 =[6,8,12,5,9,3,4,11]
+target5 = 31
+
+candidates = candidates5;
+target = target5;
+
 expected4 = [[7,7,2,2],[7,3,3,3,2],[7,3,2,2,2,2],[3,3,3,3,3,3],[3,3,3,3,2,2,2],[3,3,2,2,2,2,2,2],[2,2,2,2,2,2,2,2,2]]
+
 
 result = Solution().combinationSum(candidates, target)
 
